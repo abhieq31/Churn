@@ -1,10 +1,12 @@
 # ChurnLens
 
-**Churn is a leak in the rocket. You don't fix a leak by writing a report about it — you find the part that's failing and you fix that part.**
+**The mission is retention. The mission is the boss.**
 
-ChurnLens finds the part. Upload a CSV of your customers. It tells you who's about to leave,
-the specific variable causing it, and the action that moves the number. No dashboard to
-interpret. No analyst required. The output is a decision, not a chart.
+A subscription business is a machine with a leak. You don't fix a leak by writing a report
+about it — you find the failing part and you fix *that part*. ChurnLens finds the part:
+upload a CSV of your customers and it tells you who's about to leave, the specific variable
+causing it, and the action that moves the number. No dashboard to interpret. No analyst
+required. The output is a decision, not a chart.
 
 When you upload your own data it runs entirely in your browser — there is no server in the loop,
 so your customer rows never leave the page. The canonical telecom model is trained offline by a
@@ -30,7 +32,10 @@ on top of validated, published research:
 > [10.1109/R10-HTC57504.2023.10461822](https://doi.org/10.1109/R10-HTC57504.2023.10461822) ·
 > [IEEE Xplore](https://ieeexplore.ieee.org/document/10461822)
 
-## Honest before clever — the SMOTE-leakage fix
+## Intellectual honesty — the SMOTE-leakage fix
+
+Being honest with yourself about what you don't know is the whole discipline; being honest
+about what the *paper* didn't know is this section.
 
 The paper reported ~94% accuracy. That number doesn't survive scrutiny, and shipping it would be
 dishonest, so here is the correction in full:
@@ -67,12 +72,12 @@ dishonest, so here is the correction in full:
 7. Groups customers by shared cause into one task instead of a hundred alerts, and exports the
    list as CSV.
 
-## The research factory + one command
+## The factory, not the artifact
 
-The canonical telecom model is built in [`model/`](model/) with scikit-learn, imbalanced-learn,
-and `shap`. One command trains, calibrates, explains, exports, **self-checks parity against
-scikit-learn (and the TypeScript port against `shap`) to `< 1e-6`**, and syncs the result into the
-app:
+The model isn't the product — the factory is. The canonical telecom model is built in
+[`model/`](model/) with scikit-learn, imbalanced-learn, and `shap`. One command trains,
+calibrates, explains, exports, **self-checks parity against scikit-learn (and the TypeScript
+port against `shap`) to `< 1e-6`**, and syncs the result into the app:
 
 ```bash
 ./build.sh
@@ -142,3 +147,7 @@ gates — set `supabase/schema.sql` + `NEXT_PUBLIC_SUPABASE_*` for saved history
 
 When you analyze your own data there's no server for it to reach, so there's no server that can
 leak it. Close the tab and the data is gone, because it was never anywhere else to begin with.
+
+---
+
+*The honest number beats the impressive one. Every time.*
