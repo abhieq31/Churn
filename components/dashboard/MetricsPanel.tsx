@@ -115,7 +115,8 @@ export function MetricsPanel({ result }: { result: AnalysisResult }) {
           <p className="mt-3 text-xs text-zinc-400">
             Gradient-boosted trees with SMOTE applied <em>inside</em> each CV fold (no leakage) and
             probabilities calibrated to the true churn rate — a leakage-corrected take on our IEEE
-            R10-HTC 2023 paper. Confusion matrix shown at the current decision threshold.
+            R10-HTC 2023 paper. This matrix is the holdout at the starting cutoff, which was chosen
+            on out-of-fold scores. Moving the slider updates the customer list, not this matrix.
           </p>
         </div>
       </div>

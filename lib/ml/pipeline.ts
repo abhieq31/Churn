@@ -8,8 +8,9 @@
 //      (the fix for global-SMOTE leakage) and out-of-fold scores for calibration
 //   3. calibrate probabilities (Platt vs isotonic, chosen by Brier) — SMOTE
 //      balances the folds, calibration maps scores back to the true churn rate
-//   4. final model on the full training split; calibrated held-out evaluation
-//      (ROC-AUC, Brier, reliability curve, full threshold sweep)
+//   4. final model on the full training split. The cutoff is the F1-best point
+//      on out-of-fold scores; the holdout is scored once at that cutoff. The
+//      holdout sweep is only the slider.
 //   5. score active customers; exact per-customer TreeSHAP (risk up/down)
 //   6. cohort recommendations
 
@@ -27,6 +28,7 @@ import {
   calibrationCurve,
   confusionMatrix,
   metricsFrom,
+  operatingThreshold,
   thresholdSweep,
 } from "./metrics";
 import {
@@ -48,7 +50,6 @@ import type {
   ProgressCallback,
   RawRow,
   ShapContribution,
-  ThresholdPoint,
 } from "./types";
 
 const TEST_FRACTION = 0.2;
@@ -181,15 +182,18 @@ export function runPipeline(
   const model = newGbm();
   model.train(balanced.X, balanced.y);
 
-  // 5. Honest held-out evaluation on calibrated probabilities.
+  // 5. Choose the cutoff on out-of-fold training scores, then score the holdout
+  //    once at that frozen cutoff. The holdout sweep is only the slider.
   progress("evaluating");
+  const oofProba = oofMargin.map((m) => applyCalibration(calib.calibrator, m));
+  const oofSweep = thresholdSweep(cvLabels, oofProba);
   const testRows = testIdx.map((i) => rows[i]);
   const testLabels = testIdx.map((i) => labels[i]);
   const testProba = encoder
     .transform(testRows)
     .map((x) => applyCalibration(calib.calibrator, model.predictMargin(x)));
   const sweep = thresholdSweep(testLabels, testProba);
-  const threshold = options.threshold ?? operatingThreshold(sweep);
+  const threshold = options.threshold ?? operatingThreshold(oofSweep);
   const testPred = testProba.map((p) => (p >= threshold ? 1 : 0));
   const metrics = metricsFrom(confusionMatrix(testLabels, testPred), testLabels.length);
   metrics.auc = auc(testLabels, testProba);
@@ -275,11 +279,4 @@ export function runPipeline(
     activeRevenue: hasRevenue ? activeRevenue : null,
     generatedAt: new Date().toISOString(),
   };
-}
-
-/** The F1-optimal threshold from the sweep, clamped to a usable band. */
-function operatingThreshold(sweep: ThresholdPoint[]): number {
-  let best = sweep[0];
-  for (const p of sweep) if (p.f1 > best.f1) best = p;
-  return Math.min(0.8, Math.max(0.1, best.threshold));
 }

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { auc } from "../lib/ml/metrics";
+import { auc, operatingThreshold } from "../lib/ml/metrics";
 import {
   collinearNumericPairs,
   fitEncoder,
@@ -101,7 +101,20 @@ test("near-duplicate numeric columns are reported, not silently kept as two sign
   );
 });
 
-test("the pipeline picks an F1 threshold unless the caller sets one", () => {
+test("the default cutoff follows the sweep it is given, clamped to a usable band", () => {
+  const low = operatingThreshold([
+    { threshold: 0.01, precision: 0.2, recall: 1, f1: 0.9, flagged: 10 },
+    { threshold: 0.4, precision: 0.5, recall: 0.5, f1: 0.2, flagged: 4 },
+  ]);
+  assert.equal(low, 0.1);
+  const mid = operatingThreshold([
+    { threshold: 0.2, precision: 0.4, recall: 0.4, f1: 0.2, flagged: 4 },
+    { threshold: 0.42, precision: 0.8, recall: 0.7, f1: 0.75, flagged: 3 },
+  ]);
+  assert.equal(mid, 0.42);
+});
+
+test("the pipeline picks an F1 threshold on out-of-fold scores unless the caller sets one", () => {
   const rows: RawRow[] = [];
   for (let i = 0; i < 90; i++) {
     const churn = i % 6 === 0;
@@ -122,7 +135,9 @@ test("the pipeline picks an F1 threshold unless the caller sets one", () => {
   };
   const learned = runPipeline(rows, mapping);
   assert.ok(learned.summary.modelAuc > 0.8);
-  assert.equal(learned.threshold === 0.5, false);
+  const pipelineSrc = readFileSync(join(ROOT, "lib/ml/pipeline.ts"), "utf8");
+  assert.match(pipelineSrc, /operatingThreshold\(oofSweep\)/);
+  assert.doesNotMatch(pipelineSrc, /operatingThreshold\(sweep\)/);
   for (const rec of learned.recommendations) {
     assert.ok(rec.cohortSize <= learned.summary.atRiskCount);
   }
@@ -139,9 +154,11 @@ test("published telecom metrics are one tuned model, not a mixed headline", () =
     paper: { accuracy?: number; auc?: number };
     evaluation: {
       calibrator_selected_on: string;
+      operating_threshold_selected_on: string;
       tuned_cv_roc_auc_mean: number;
       tuned_cv_roc_auc_std: number;
     };
+    operating_threshold: number;
     tuned_cv_fold_scores: number[];
     calibration_selection: { on: string; isotonic: { brier: number }; platt: { brier: number } };
   };
@@ -152,6 +169,8 @@ test("published telecom metrics are one tuned model, not a mixed headline", () =
   assert.ok(Math.abs(std - metrics.evaluation.tuned_cv_roc_auc_std) < 1e-12);
   assert.ok(Math.abs(metrics.test_roc_auc - 0.9127990430622009) < 1e-12);
   assert.equal(metrics.evaluation.calibrator_selected_on, "out-of-fold training Brier");
+  assert.equal(metrics.evaluation.operating_threshold_selected_on, "out-of-fold training F1");
+  assert.equal(metrics.operating_threshold, 0.39);
   assert.equal(metrics.calibration_selection.on, "out_of_fold_train");
   assert.ok(metrics.calibration_selection.isotonic.brier < metrics.calibration_selection.platt.brier);
   assert.equal(metrics.paper.accuracy, undefined);

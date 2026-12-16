@@ -30,7 +30,7 @@ Retrain the published telecom model (Python 3.11+, writes `lib/ml/models/`):
 
 1. A stratified holdout is cut first. Five-fold CV runs on the training rows only.
 2. SMOTE is fit on each fold’s training rows, then thrown away before that fold is scored.
-3. Platt and isotonic maps are fit on out-of-fold margins. The lower Brier score is kept. The holdout is not used to choose it.
+3. Platt and isotonic maps, and the default decision cutoff, are fit on out-of-fold scores. The holdout is scored once after those choices.
 4. Exact TreeSHAP explains each flagged customer. `npm run parity` checks the TypeScript port against scikit-learn to within 10⁻⁶.
 
 An upload trains a new model in a Web Worker. The 0.911 figure is this telecom benchmark, not a promise about your file.

@@ -214,10 +214,11 @@ export default function SciencePage() {
 
         <Step n={6} title="Pick your decision threshold">
           <p>
-            A calibrated probability isn&apos;t a yes/no — you choose the cut-off. The threshold slider
-            shows precision, recall, and F1 at every value (measured on held-out data) so you can
-            decide whether to catch more churners (higher recall) or flag only the most certain
-            (higher precision). The at-risk list and revenue-at-risk update live.
+            A calibrated probability isn&apos;t a yes/no. The starting cut-off is the F1-best point on
+            out-of-fold training scores, then precision, recall, and F1 are reported once on the
+            holdout. The slider still draws the holdout curves so you can choose a different cut.
+            The at-risk list and revenue-at-risk update live; the confusion matrix stays at the
+            starting cut.
           </p>
         </Step>
 

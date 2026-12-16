@@ -224,11 +224,12 @@ def build():
     margins_te = eval_pipe.decision_function(Xte)
     calib_comp = score_calibrators(platt_cal, iso_cal, margins_te, yte)
 
-    # 4. Honest holdout metrics on the calibrated probabilities.
+    # 4. Cutoff from out-of-fold training F1, then one holdout report at that cutoff.
+    oof_proba = calibrated_proba(chosen, oof_margins)
+    threshold = select_operating_threshold(np.asarray(ytr), oof_proba)
     proba_te = calibrated_proba(chosen, margins_te)
     sweep = threshold_sweep(yte.to_numpy(), proba_te)
-    op = max(sweep, key=lambda r: r["f1"])  # F1-optimal operating point
-    ypred = (proba_te >= op["threshold"]).astype(int)
+    ypred = (proba_te >= threshold).astype(int)
     metrics = {
         "condition": "telecom",
         "name": CONFIG["name"],
@@ -252,6 +253,7 @@ def build():
             "cv": "5-fold stratified, shuffle, seed 42, training file only",
             "smote": "inside each training fold only",
             "calibrator_selected_on": "out-of-fold training Brier",
+            "operating_threshold_selected_on": "out-of-fold training F1",
             "holdout_used_for": "one report after the model and calibrator were frozen",
             "roc_auc_std": "population standard deviation of the five tuned fold scores",
             "tuned_cv_roc_auc_mean": tuned_mean,
@@ -259,7 +261,7 @@ def build():
         },
         "calibration_curve": reliability(yte.to_numpy(), proba_te),
         "threshold_sweep": sweep,
-        "operating_threshold": op["threshold"],
+        "operating_threshold": threshold,
         "classification_report": classification_report(yte, ypred, output_dict=True, zero_division=0),
         "confusion_matrix": confusion_matrix(yte, ypred).tolist(),
         "n_train": int(len(train)),
@@ -327,6 +329,17 @@ def select_calibrator(platt_cal, iso_cal, oof_margins, y_train):
     comp = score_calibrators(platt_cal, iso_cal, oof_margins, y_train)
     chosen = platt_cal if comp["platt"]["brier"] <= comp["isotonic"]["brier"] else iso_cal
     return chosen, comp
+
+
+def select_operating_threshold(y, proba):
+    """F1-best cutoff on these labels only, clamped to [0.1, 0.8].
+
+    Call it with out-of-fold training scores. The holdout is where the cutoff
+    is reported, so it must not also choose it.
+    """
+    sweep = threshold_sweep(y, proba)
+    best = max(sweep, key=lambda r: r["f1"])
+    return float(min(0.8, max(0.1, best["threshold"])))
 
 
 def threshold_sweep(y, proba, n=99):

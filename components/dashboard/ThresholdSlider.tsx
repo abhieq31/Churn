@@ -15,8 +15,8 @@ function path(points: ThresholdPoint[], pick: (p: ThresholdPoint) => number): st
 
 /**
  * The decision-threshold control. The model outputs a calibrated probability;
- * this is where you choose how aggressive to be. Precision/recall/F1 come from
- * the held-out test set, so the trade-off shown is honest.
+ * this is where you choose how aggressive to be. The starting cutoff is the
+ * F1-best point on out-of-fold scores. The curves are the holdout.
  */
 export function ThresholdSlider({
   sweep,
@@ -92,8 +92,9 @@ export function ThresholdSlider({
         ))}
       </div>
       <p className="mt-3 text-xs text-zinc-400">
-        Lower the threshold to catch more churners (higher recall, more false alarms); raise it to
-        flag only the most certain (higher precision). Curves measured on held-out data.
+        The starting cutoff is the F1-best point on out-of-fold training scores. These curves are
+        the holdout, so moving the slider shows that tradeoff without the cutoff having been chosen
+        on the same rows.
       </p>
     </Card>
   );

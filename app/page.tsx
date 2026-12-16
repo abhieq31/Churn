@@ -81,8 +81,8 @@ export default function Home() {
             </div>
           </dl>
           <p className="mt-6 max-w-xl text-sm leading-relaxed text-ink/70">
-            SMOTE is fit inside each training fold. Platt and isotonic calibration are compared
-            on out-of-fold scores; the holdout is scored once after that choice. No row is in
+            SMOTE is fit inside each training fold. Calibration and the default cutoff are chosen
+            on out-of-fold scores; the holdout is scored once after those choices. No row is in
             both files.{" "}
             <Link href="/science" className="font-medium text-ink underline-offset-4 hover:underline">
               How it was measured

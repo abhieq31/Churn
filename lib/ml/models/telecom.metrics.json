@@ -57,12 +57,13 @@
     "cv": "5-fold stratified, shuffle, seed 42, training file only",
     "smote": "inside each training fold only",
     "calibrator_selected_on": "out-of-fold training Brier",
+    "operating_threshold_selected_on": "out-of-fold training F1",
     "holdout_used_for": "one report after the model and calibrator were frozen",
     "roc_auc_std": "population standard deviation of the five tuned fold scores",
     "tuned_cv_roc_auc_mean": 0.9106755929630423,
     "tuned_cv_roc_auc_std": 0.016504498520705735,
     "grid_best_score_recorded": 0.9106643468991648,
-    "note": "Fold scores were recomputed with scikit-learn 1.9.0, the same split, seed, and hyperparameters as the exported model. Their mean agrees with the original grid search score to 1e-5. Isotonic still wins on out-of-fold Brier, so the exported calibrator is unchanged."
+    "note": "Fold scores were recomputed with scikit-learn 1.9.0, the same split, seed, and hyperparameters as the exported model. Their mean agrees with the original grid search score to 1e-5. Isotonic still wins on out-of-fold Brier, so the exported calibrator is unchanged. The default cutoff 0.39 is the F1-best point on those same out-of-fold probabilities. Holdout precision, recall, F1, and the confusion matrix are that one frozen cutoff."
   },
   "calibration_curve": [
     {
@@ -712,38 +713,38 @@
       "f1": 0.3333333333333333
     }
   ],
-  "operating_threshold": 0.41000000000000003,
+  "operating_threshold": 0.39,
   "classification_report": {
     "0": {
-      "precision": 0.9587628865979382,
-      "recall": 0.9755244755244755,
-      "f1-score": 0.9670710571923743,
+      "precision": 0.9586206896551724,
+      "recall": 0.972027972027972,
+      "f1-score": 0.9652777777777778,
       "support": 572.0
     },
     "1": {
-      "precision": 0.8352941176470589,
+      "precision": 0.8160919540229885,
       "recall": 0.7473684210526316,
-      "f1-score": 0.7888888888888889,
+      "f1-score": 0.7802197802197802,
       "support": 95.0
     },
-    "accuracy": 0.9430284857571214,
+    "accuracy": 0.9400299850074962,
     "macro avg": {
-      "precision": 0.8970285021224985,
-      "recall": 0.8614464482885535,
-      "f1-score": 0.8779799730406316,
+      "precision": 0.8873563218390805,
+      "recall": 0.8596981965403018,
+      "f1-score": 0.872748778998779,
       "support": 667.0
     },
     "weighted avg": {
-      "precision": 0.9411773797758489,
-      "recall": 0.9430284857571214,
-      "f1-score": 0.9416927873440518,
+      "precision": 0.9383204949249513,
+      "recall": 0.9400299850074962,
+      "f1-score": 0.9389201919186928,
       "support": 667.0
     }
   },
   "confusion_matrix": [
     [
-      558,
-      14
+      556,
+      16
     ],
     [
       24,

@@ -60,3 +60,14 @@ def test_build_selects_on_training_labels_and_only_scores_the_holdout():
     for call in scores:
         assert isinstance(call.args[-1], ast.Name)
         assert call.args[-1].id == "yte"
+    cuts = [
+        node
+        for node in ast.walk(build_fn)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "select_operating_threshold"
+    ]
+    assert len(cuts) == 1
+    names = [n.id for n in ast.walk(cuts[0].args[0]) if isinstance(n, ast.Name)]
+    assert "ytr" in names
+    assert "yte" not in names
