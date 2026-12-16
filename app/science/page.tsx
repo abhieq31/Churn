@@ -35,6 +35,17 @@ export default function SciencePage() {
     random_forest: "Random Forest",
     gradient_boosting: "Gradient Boosting",
   };
+  const chosen = metrics.chosen_calibration;
+  const chosenBrier =
+    chosen === "platt"
+      ? metrics.calibration_selection.platt.brier
+      : metrics.calibration_selection.isotonic.brier;
+  const otherBrier =
+    chosen === "platt"
+      ? metrics.calibration_selection.isotonic.brier
+      : metrics.calibration_selection.platt.brier;
+  const holdoutBrier =
+    chosen === "platt" ? metrics.calibration.platt.brier : metrics.calibration.isotonic.brier;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
@@ -52,14 +63,22 @@ export default function SciencePage() {
       <Card className="mt-8 border-amber-200 bg-amber-50/60 p-6">
         <p className="text-sm font-semibold text-amber-800">The correction, up front</p>
         <p className="mt-2 text-sm text-zinc-700">
-          The paper applied <strong>SMOTE to the whole dataset before splitting</strong>. That lets
-          synthetic copies of a churner land in <em>both</em> train and test — the model is quietly
-          graded on data it has already seen, and the headline <strong>94% accuracy</strong> is
-          inflated. We moved SMOTE <strong>inside every cross-validation fold</strong>, so it only
-          ever touches training rows. The honest number is a cross-validated{" "}
-          <strong>ROC-AUC of {fmt(metrics.tuned_cv_roc_auc)} ± {fmt(cv.gradient_boosting.cv_roc_auc_std)}</strong>{" "}
-          — and because churn is only {pct(metrics.positive_rate)} of customers, accuracy was never
-          the right yardstick anyway.
+          The paper applied <strong>SMOTE to the whole dataset before splitting</strong>. A synthetic
+          neighbour of a churner can then land in both train and test, so the model is graded on
+          people it has already seen, and accuracy — the paper&apos;s headline — looks better than
+          the ranking really is. Churn is only {pct(metrics.positive_rate)} of this file, so accuracy
+          was the wrong yardstick anyway.
+        </p>
+        <p className="mt-3 text-sm text-zinc-700">
+          Here SMOTE is fit <strong>inside every training fold</strong>. The number to quote is the
+          tuned model&apos;s own cross-validated{" "}
+          <strong>
+            ROC-AUC of {fmt(metrics.evaluation.tuned_cv_roc_auc_mean)} ±{" "}
+            {fmt(metrics.evaluation.tuned_cv_roc_auc_std)}
+          </strong>{" "}
+          (mean {metrics.evaluation.tuned_cv_roc_auc_mean.toFixed(4)}, fold sd{" "}
+          {metrics.evaluation.tuned_cv_roc_auc_std.toFixed(4)}). The holdout ROC-AUC is{" "}
+          {fmt(metrics.test_roc_auc)}, scored once.
         </p>
       </Card>
 
@@ -128,7 +147,7 @@ export default function SciencePage() {
               <thead className="bg-zinc-50 text-left text-zinc-500">
                 <tr>
                   <th className="px-4 py-2 font-medium">Model</th>
-                  <th className="px-4 py-2 font-medium">CV ROC-AUC (mean ± std)</th>
+                  <th className="px-4 py-2 font-medium">Untuned CV ROC-AUC (mean ± std)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -149,9 +168,12 @@ export default function SciencePage() {
             </table>
           </div>
           <p className="text-sm text-zinc-500">
-            Gradient boosting (the XGBoost family that topped the paper&apos;s benchmark) wins; tuned, it
-            reaches {fmt(metrics.tuned_cv_roc_auc)} CV ROC-AUC and {fmt(metrics.test_roc_auc)} on a
-            fully held-out test set.
+            This table is untuned. Random forest is slightly ahead before any search. The shipped
+            model is gradient boosting after a small grid on the training file only: CV ROC-AUC{" "}
+            {fmt(metrics.evaluation.tuned_cv_roc_auc_mean)} ±{" "}
+            {fmt(metrics.evaluation.tuned_cv_roc_auc_std)}, then {fmt(metrics.test_roc_auc)} on the
+            holdout. The ± is the standard deviation of those five tuned folds, not the untuned
+            model&apos;s spread.
           </p>
         </Step>
 
@@ -164,11 +186,12 @@ export default function SciencePage() {
             {pct(metrics.positive_rate)} base rate.
           </p>
           <p className="text-sm text-zinc-500">
-            Here {metrics.chosen_calibration} won (Brier{" "}
-            {metrics.calibration.isotonic.brier.toFixed(4)} vs{" "}
-            {metrics.calibration.platt.brier.toFixed(4)}). The result: when ChurnLens says &ldquo;30%
-            risk,&rdquo; about 30% of those customers really do churn — so the number, and the
-            revenue-at-risk it implies, can be trusted.
+            Chosen on out-of-fold training scores, not the holdout: {chosen} Brier{" "}
+            {chosenBrier.toFixed(4)} versus {chosen === "platt" ? "isotonic" : "Platt"}{" "}
+            {otherBrier.toFixed(4)}. On the holdout the same map scores Brier {holdoutBrier.toFixed(4)}.
+            A reliability curve
+            with tiny bins (some have only a handful of customers) is a check, not a guarantee that
+            every &ldquo;30%&rdquo; bucket is exactly 30%.
           </p>
         </Step>
 
@@ -209,12 +232,11 @@ export default function SciencePage() {
       <Card className="mt-4 border-emerald-200 bg-emerald-50/50 p-6">
         <h3 className="font-semibold text-ink">Same model, two runtimes — verified identical</h3>
         <p className="mt-2 text-sm text-zinc-600">
-          The model is trained once in Python (scikit-learn + imbalanced-learn), then exported to
-          JSON. It runs two ways: a tiny <strong>FastAPI</strong> endpoint serving the scikit-learn
-          model with exact SHAP, and a native <strong>TypeScript</strong> port that runs in your
-          browser. A build-time test asserts both reproduce scikit-learn&apos;s probabilities — and the
-          SHAP values reproduce the <code>shap</code> package — to within{" "}
-          <strong>10⁻⁶</strong>. No black box, no drift.
+          The benchmark model is trained in Python (scikit-learn + imbalanced-learn) and exported
+          to JSON. The public site runs the <strong>TypeScript</strong> port in your browser.{" "}
+          <code>model/serve.py</code> is an optional local FastAPI wrapper around the same file; the
+          live app does not call it. A parity test checks encoding, margins, TreeSHAP, and
+          calibration against scikit-learn to within <strong>10⁻⁶</strong>.
         </p>
       </Card>
 

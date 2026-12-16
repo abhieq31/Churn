@@ -21,7 +21,28 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint
         run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: App metrics match the research export
+        run: |
+          diff -q model/telecom.metrics.json lib/ml/models/telecom.metrics.json
+          diff -q model/telecom.model.web.json lib/ml/models/telecom.model.json
       - name: Verify TS ML parity against scikit-learn (< 1e-6)
-        run: npx tsx scripts/parity.test.ts
+        run: npm run parity
       - name: Production build
         run: npm run build
+
+  protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install evaluation dependencies
+        run: pip install numpy pandas 'scikit-learn==1.9.0' 'imbalanced-learn>=0.13' scipy pytest
+      - name: Holdout is disjoint and the calibrator is chosen on training folds
+        working-directory: model
+        run: python -m pytest test_protocol.py -q

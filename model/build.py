@@ -79,7 +79,7 @@ def pipe(clf) -> ImbPipeline:
 # ---------------------------------------------------------------- calibration
 
 def fit_calibrators(eval_pipe, X, y, cv):
-    """OOF margins -> Platt + isotonic. Returns both, each as a portable dict."""
+    """OOF margins -> Platt + isotonic. Returns both, plus the margins they were fit on."""
     margins = cross_val_predict(eval_pipe, X, y, cv=cv, method="decision_function")
     platt = LogisticRegression(max_iter=1000).fit(margins.reshape(-1, 1), y)
     platt_cal = {"method": "platt", "A": float(platt.coef_[0][0]), "B": float(platt.intercept_[0])}
@@ -90,7 +90,7 @@ def fit_calibrators(eval_pipe, X, y, cv):
         "x": [float(v) for v in iso.X_thresholds_],
         "y": [float(v) for v in iso.y_thresholds_],
     }
-    return platt_cal, iso_cal
+    return platt_cal, iso_cal, margins
 
 
 def _sig(z):
@@ -205,15 +205,24 @@ def build():
         cv=cv, scoring="roc_auc", n_jobs=-1,
     ).fit(Xtr, ytr)
     best = {k.replace("classifier__", ""): v for k, v in grid.best_params_.items()}
+    # Mean and std come from the SAME five folds. Pairing a tuned mean with an
+    # untuned model's std was the previous headline; don't do that.
+    fold_scores = [
+        float(grid.cv_results_[f"split{i}_test_score"][grid.best_index_]) for i in range(N_FOLDS)
+    ]
+    tuned_mean = float(np.mean(fold_scores))
+    tuned_std = float(np.std(fold_scores))  # ddof=0, matching cross_val_score().std()
 
     def make_pipe():
         return pipe(GradientBoostingClassifier(random_state=SEED, **best))
 
-    # 3. Calibrate (Platt vs isotonic) on the train fold, judge on the holdout.
+    # 3. Fit both calibrators on out-of-fold training scores and choose there.
+    #    The holdout is scored once, after the choice is frozen.
     eval_pipe = make_pipe().fit(Xtr, ytr)
-    platt_cal, iso_cal = fit_calibrators(make_pipe(), Xtr, ytr, cv)
+    platt_cal, iso_cal, oof_margins = fit_calibrators(make_pipe(), Xtr, ytr, cv)
+    chosen, selection_comp = select_calibrator(platt_cal, iso_cal, oof_margins, ytr)
     margins_te = eval_pipe.decision_function(Xte)
-    chosen, calib_comp = pick_calibration(platt_cal, iso_cal, margins_te, yte)
+    calib_comp = score_calibrators(platt_cal, iso_cal, margins_te, yte)
 
     # 4. Honest holdout metrics on the calibrated probabilities.
     proba_te = calibrated_proba(chosen, margins_te)
@@ -226,11 +235,28 @@ def build():
         "best_model": "gradient_boosting",
         "best_params": best,
         "cv_results": cv_results,
-        "tuned_cv_roc_auc": float(grid.best_score_),
+        "tuned_cv_roc_auc": tuned_mean,
+        "tuned_cv_roc_auc_std": tuned_std,
+        "tuned_cv_fold_scores": fold_scores,
         "test_roc_auc": float(roc_auc_score(yte, proba_te)),
         "test_pr_auc": float(average_precision_score(yte, proba_te)),
         "calibration": calib_comp,
+        "calibration_selection": {
+            "on": "out_of_fold_train",
+            "platt": selection_comp["platt"],
+            "isotonic": selection_comp["isotonic"],
+        },
         "chosen_calibration": chosen["method"],
+        "evaluation": {
+            "split": "churn-bigml-80.csv train / churn-bigml-20.csv holdout; disjoint rows",
+            "cv": "5-fold stratified, shuffle, seed 42, training file only",
+            "smote": "inside each training fold only",
+            "calibrator_selected_on": "out-of-fold training Brier",
+            "holdout_used_for": "one report after the model and calibrator were frozen",
+            "roc_auc_std": "population standard deviation of the five tuned fold scores",
+            "tuned_cv_roc_auc_mean": tuned_mean,
+            "tuned_cv_roc_auc_std": tuned_std,
+        },
         "calibration_curve": reliability(yte.to_numpy(), proba_te),
         "threshold_sweep": sweep,
         "operating_threshold": op["threshold"],
@@ -277,21 +303,28 @@ def build():
     verify(web, final, full, feats)
 
     print(
-        f"\n  {CONFIG['name']}: tuned CV ROC-AUC {grid.best_score_:.4f}  "
+        f"\n  {CONFIG['name']}: tuned CV ROC-AUC {tuned_mean:.4f} ± {tuned_std:.4f}  "
         f"holdout {metrics['test_roc_auc']:.4f}  Brier {calib_comp[chosen['method']]['brier']:.4f}  "
-        f"calibration={chosen['method']}"
+        f"calibration={chosen['method']} (chosen on out-of-fold train)"
     )
-    print(f"  paper claimed AUC {CONFIG['paper']['auc']} via {CONFIG['paper']['method']}")
+    print(f"  paper method: {CONFIG['paper']['method']}")
 
 
-def pick_calibration(platt_cal, iso_cal, margins_te, yte):
+def score_calibrators(platt_cal, iso_cal, margins, y):
+    """Brier and log loss of each calibrator. Does not choose."""
     comp = {}
     for cal in (platt_cal, iso_cal):
-        p = np.clip(calibrated_proba(cal, margins_te), 1e-7, 1 - 1e-7)
+        p = np.clip(calibrated_proba(cal, margins), 1e-7, 1 - 1e-7)
         comp[cal["method"]] = {
-            "brier": float(brier_score_loss(yte, p)),
-            "log_loss": float(log_loss(yte, p)),
+            "brier": float(brier_score_loss(y, p)),
+            "log_loss": float(log_loss(y, p)),
         }
+    return comp
+
+
+def select_calibrator(platt_cal, iso_cal, oof_margins, y_train):
+    """Pick Platt or isotonic by Brier on training out-of-fold scores only."""
+    comp = score_calibrators(platt_cal, iso_cal, oof_margins, y_train)
     chosen = platt_cal if comp["platt"]["brier"] <= comp["isotonic"]["brier"] else iso_cal
     return chosen, comp
 

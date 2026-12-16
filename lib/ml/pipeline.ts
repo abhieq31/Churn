@@ -227,7 +227,11 @@ export function runPipeline(
     return explainCustomer(rows[i], i, allProba[i], mapping, baselines, rankedColumns, shap);
   });
 
-  const recommendations = buildRecommendations(atRiskCustomers, rows, labels, mapping, baselines);
+  // Recommendations quote a headcount. Count only customers the starting
+  // threshold actually flags — the wider list above is there so the slider
+  // can still reveal people just below that line.
+  const flaggedForActions = atRiskCustomers.filter((c) => c.probability >= threshold);
+  const recommendations = buildRecommendations(flaggedForActions, rows, labels, mapping, baselines);
 
   const atRiskCount = activeProbabilities.filter((p) => p >= threshold).length;
   const revenueAtRisk = hasRevenue

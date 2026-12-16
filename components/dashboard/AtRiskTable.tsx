@@ -22,7 +22,7 @@ function ShapBars({ shap }: { shap: ShapContribution[] }) {
         const up = s.contribution >= 0;
         return (
           <div key={s.column} className="flex items-center gap-2 text-sm">
-            <span className="w-40 shrink-0 truncate text-right text-zinc-600" title={`${s.column} = ${s.value}`}>
+            <span className="w-24 shrink-0 truncate text-right text-ink/70 sm:w-40" title={`${s.column} = ${s.value}`}>
               {s.column}
             </span>
             <span className="relative flex h-4 flex-1 items-center">
@@ -91,11 +91,15 @@ export function AtRiskTable({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <label className="sr-only" htmlFor="customer-search">
+            Search customers
+          </label>
           <input
+            id="customer-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search customers…"
-            className="w-40 rounded-xl border border-zinc-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:w-48"
+            className="w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:w-48"
           />
           <Button variant="secondary" size="sm" onClick={exportCsv} disabled={filtered.length === 0}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -115,8 +119,10 @@ export function AtRiskTable({
             return (
               <li key={c.rowIndex}>
                 <button
+                  type="button"
+                  aria-expanded={open}
                   onClick={() => setExpanded(open ? null : c.rowIndex)}
-                  className="flex w-full items-center gap-4 px-5 py-3.5 text-left hover:bg-zinc-50"
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-zinc-50 sm:gap-4 sm:px-5"
                 >
                   <RiskBadge p={c.probability} />
                   <span className="min-w-0 flex-1">
@@ -142,7 +148,7 @@ export function AtRiskTable({
                   </svg>
                 </button>
                 {open && (
-                  <div className="bg-zinc-50/70 px-5 pb-5 pl-16">
+                  <div className="bg-zinc-50/70 px-4 pb-5 sm:px-5 sm:pl-16">
                     {c.shap.length > 0 && (
                       <>
                         <p className="pt-1 text-xs font-medium uppercase tracking-wide text-zinc-400">

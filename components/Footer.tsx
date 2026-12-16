@@ -15,15 +15,15 @@ export function Footer() {
               </span>
               <span className="text-[15px] font-semibold tracking-tight text-ink">ChurnLens</span>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-ink/50">
+            <p className="mt-4 text-sm leading-relaxed text-ink/70">
               See who&apos;s leaving before they&apos;re gone — who, why, and what to do, all in
               your browser. Built on peer-reviewed churn research.
             </p>
           </div>
           <div className="flex gap-16 text-sm">
             <div className="space-y-3">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink/40">Product</p>
-              <Link href="/upload" className="block text-ink/60 hover:text-brand-600">
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink/55">Product</p>
+              <Link href="/upload" className="block text-ink/75 hover:text-brand-600">
                 Analyze churn
               </Link>
               <Link href="/science" className="block text-ink/60 hover:text-brand-600">
@@ -31,12 +31,12 @@ export function Footer() {
               </Link>
             </div>
             <div className="space-y-3">
-              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink/40">Research</p>
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-ink/55">Research</p>
               <a
                 href="https://ieeexplore.ieee.org/document/10461822"
                 target="_blank"
                 rel="noreferrer"
-                className="block text-ink/60 hover:text-brand-600"
+                className="block text-ink/75 hover:text-brand-600"
               >
                 IEEE paper
               </a>
@@ -44,14 +44,14 @@ export function Footer() {
                 href="https://doi.org/10.1109/R10-HTC57504.2023.10461822"
                 target="_blank"
                 rel="noreferrer"
-                className="block text-ink/60 hover:text-brand-600"
+                className="block text-ink/75 hover:text-brand-600"
               >
                 DOI
               </a>
             </div>
           </div>
         </div>
-        <div className="mt-12 border-t border-line pt-6 text-xs leading-relaxed text-ink/40">
+        <div className="mt-12 border-t border-line pt-6 text-xs leading-relaxed text-ink/60">
           <p>
             Based on “Predicting Customer Churn in Telecom Industry: A Machine Learning Approach
             for Improving Customer Retention,” A. Patel &amp; A. G. Kumar, 2023 IEEE R10-HTC.

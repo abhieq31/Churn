@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/lib/supabase/AuthProvider";
 import { AuthModal } from "@/components/auth/AuthModal";
-import { Button, cx } from "@/components/ui/primitives";
+import { LinkButton, cx } from "@/components/ui/primitives";
 
 function Logo() {
   return (
@@ -31,10 +31,10 @@ export function Nav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2 sm:px-8">
         <Logo />
 
-        <nav className="hidden items-center gap-7 sm:flex">
+        <nav aria-label="Primary" className="flex items-center gap-4 sm:gap-7">
           {links.map((l) => (
             <Link
               key={l.href}
@@ -64,22 +64,24 @@ export function Nav() {
           {configured &&
             (user ? (
               <button
+                type="button"
                 onClick={() => signOut()}
-                className="hidden text-sm text-ink/55 transition-colors hover:text-ink sm:block"
+                className="text-sm text-ink/70 transition-colors hover:text-ink"
               >
                 Sign out
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => setShowAuth(true)}
-                className="hidden text-sm text-ink/55 transition-colors hover:text-ink sm:block"
+                className="text-sm text-ink/70 transition-colors hover:text-ink"
               >
                 Sign in
               </button>
             ))}
-          <Button size="sm" onClick={() => (window.location.href = "/upload")}>
+          <LinkButton href="/upload" size="sm">
             Analyze churn
-          </Button>
+          </LinkButton>
         </div>
       </div>
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}

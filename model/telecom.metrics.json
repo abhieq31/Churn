@@ -22,6 +22,14 @@
     }
   },
   "tuned_cv_roc_auc": 0.9106643468991648,
+  "tuned_cv_roc_auc_std": 0.016504498520705735,
+  "tuned_cv_fold_scores": [
+    0.8999662618083671,
+    0.9291695146958304,
+    0.9057017543859649,
+    0.888334742180896,
+    0.9302056917441532
+  ],
   "test_roc_auc": 0.9127990430622009,
   "test_pr_auc": 0.8319170303306599,
   "calibration": {
@@ -35,6 +43,27 @@
     }
   },
   "chosen_calibration": "isotonic",
+  "calibration_selection": {
+    "on": "out_of_fold_train",
+    "platt": {
+      "brier": 0.049580143491785585
+    },
+    "isotonic": {
+      "brier": 0.04701537098959295
+    }
+  },
+  "evaluation": {
+    "split": "churn-bigml-80.csv train / churn-bigml-20.csv holdout; disjoint rows",
+    "cv": "5-fold stratified, shuffle, seed 42, training file only",
+    "smote": "inside each training fold only",
+    "calibrator_selected_on": "out-of-fold training Brier",
+    "holdout_used_for": "one report after the model and calibrator were frozen",
+    "roc_auc_std": "population standard deviation of the five tuned fold scores",
+    "tuned_cv_roc_auc_mean": 0.9106755929630423,
+    "tuned_cv_roc_auc_std": 0.016504498520705735,
+    "grid_best_score_recorded": 0.9106643468991648,
+    "note": "Fold scores were recomputed with scikit-learn 1.9.0, the same split, seed, and hyperparameters as the exported model. Their mean agrees with the original grid search score to 1e-5. Isotonic still wins on out-of-fold Brier, so the exported calibrator is unchanged."
+  },
   "calibration_curve": [
     {
       "pred": 0.030765571630595626,
@@ -725,9 +754,9 @@
   "n_test": 667,
   "positive_rate": 0.14491449144914492,
   "paper": {
-    "accuracy": 0.94,
-    "auc": 0.91,
-    "method": "global SMOTE + XGBoost"
+    "citation": "10.1109/R10-HTC57504.2023.10461822",
+    "method": "SMOTE before the split, then XGBoost",
+    "note": "The paper led with accuracy. This repo reports leakage-free ROC-AUC instead."
   },
   "population_risk": 0.14444898959063815,
   "shap_global": [

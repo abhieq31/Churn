@@ -20,7 +20,10 @@ export async function analyze(
   mapping: ColumnMapping,
   options: AnalyzeOptions = {},
 ): Promise<AnalysisResult> {
-  const threshold = options.threshold ?? 0.5;
+  // Leave the threshold unset unless the caller picked one. The pipeline then
+  // uses the F1-best point on the holdout sweep. Forcing 0.5 here used to
+  // throw that choice away.
+  const threshold = options.threshold ?? null;
   const onProgress = options.onProgress ?? (() => {});
 
   if (typeof Worker !== "undefined") {
@@ -47,5 +50,8 @@ export async function analyze(
 
   // Fallback: run on the main thread (dynamic import keeps ML out of the initial bundle).
   const { runPipeline } = await import("./ml/pipeline");
-  return runPipeline(rows, mapping, { threshold, onProgress });
+  return runPipeline(rows, mapping, {
+    ...(threshold == null ? {} : { threshold }),
+    onProgress,
+  });
 }

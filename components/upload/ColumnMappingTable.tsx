@@ -160,6 +160,8 @@ export function ColumnMappingTable({
               return (
                 <button
                   key={c.name}
+                  type="button"
+                  aria-pressed={on}
                   onClick={() => toggleFeature(c.name)}
                   className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
                     on

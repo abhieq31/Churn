@@ -1,69 +1,44 @@
 # ChurnLens
 
-Every subscription business is a bucket with a hole in it. New customers pour in at the top; old ones leak out the bottom. Most companies measure the pouring and ignore the leak.
+A telecom churn model that trains in the browser, and reports the ROC-AUC the split actually supports.
 
-ChurnLens looks at the leak. Upload a list of your customers and it tells you three things: **who is about to leave, why, and what to do about it.**
+**Live:** [churnlens-one.vercel.app](https://churnlens-one.vercel.app)
 
-**[churnlens-one.vercel.app →](https://churnlens-one.vercel.app)**
+![ChurnLens homepage, with the leakage-free ROC-AUC](docs/screenshot.png)
 
-[![Next.js](https://img.shields.io/badge/Next.js-16-000000.svg)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-ML%20pipeline-3178C6.svg)](#why-you-can-trust-the-math)
-[![ROC-AUC](https://img.shields.io/badge/ROC--AUC-0.911%20±%200.016-22c55e.svg)](#the-honest-number)
-[![IEEE](https://img.shields.io/badge/IEEE-R10--HTC%202023-00629B.svg)](https://doi.org/10.1109/R10-HTC57504.2023.10461822)
+On the public BigML telecom files (2,666 train / 667 holdout, no shared rows) the tuned gradient booster’s 5-fold ROC-AUC is **0.911 ± 0.017** (mean 0.9107, fold sd 0.0165). The holdout, scored once, is **0.913**. SMOTE runs inside each training fold. The calibrator is chosen on out-of-fold scores, not on the holdout.
 
-## For reviewers
+The IEEE R10-HTC 2023 paper this rebuilds applied SMOTE before splitting and led with accuracy. That leaks, and accuracy is the wrong headline when about 14% of customers churn. This repo does not repeat that accuracy.
 
-| | |
-| --- | --- |
-| **Problem** | Telecom churn — identify at-risk customers before they leave |
-| **Approach** | XGBoost with SMOTE, calibrated probabilities, leakage-free train/test split |
-| **Differentiator** | Entire ML pipeline rewritten in TypeScript (`lib/ml/`), runs client-side — no server sees customer data |
-| **Verification** | Parity-checked against scikit-learn to 0.000001; `./build.sh` retrains and self-checks |
-
-## Your data stays yours
-
-When you upload a file, all the math runs in your browser. There is no server in the loop. Close the tab and your data is gone — because it never went anywhere in the first place.
-
-## The honest number
-
-The model scores **0.911** on the standard telecom dataset. In plain words: show it one customer who left and one who stayed, and it points to the leaver about 91 times out of 100. (The measure is called ROC-AUC; that sentence is what it means.)
-
-That number is measured the honest way — the model is never graded on data it saw during training. The published paper this builds on made exactly that mistake: synthetic copies of test customers slipped into the training data, which quietly inflates every score. This rebuild fixes it and reports what is true: **0.911 ± 0.016**, checked five separate ways, plus **0.913** on data the model had never seen at all.
-
-One more honest step most tools skip: the probabilities are calibrated, so when it says "30% risk," about 30% of those customers really do leave.
-
-> **Research:** A. Patel and A. G. Kumar, "Predicting Customer Churn in Telecom Industry: A Machine Learning Approach for Improving Customer Retention," *IEEE R10-HTC 2023*. DOI: [10.1109/R10-HTC57504.2023.10461822](https://doi.org/10.1109/R10-HTC57504.2023.10461822)
-
-## Why you can trust the math
-
-The entire pipeline is hand-written in TypeScript — [`lib/ml/`](lib/ml/) — and checked, number for number, against the standard Python tools. They agree to within 0.000001. Don't trust it; check it:
+## Quickstart
 
 ```bash
-npx tsx scripts/smoke.ts         # run the full pipeline on sample data
-npx tsx scripts/parity.test.ts   # prove it matches the Python tools
+npm install
+npm run dev      # http://localhost:3000
+npm test         # split, SMOTE, calibration, and the published number
 ```
 
-The model itself is rebuilt from scratch with one command — training, calibration, self-checking, and syncing into the app:
+Open the app and try the sample, or upload a CSV with one row per customer and a yes/no churn column. Nothing else is required.
+
+Retrain the published telecom model (Python 3.11+, writes `lib/ml/models/`):
 
 ```bash
 ./build.sh
 ```
 
-## Stack
+## How it works
 
-Next.js 16 · React 19 · TypeScript · Tailwind CSS · PapaParse (CSV) · Comlink (Web Workers)
+1. A stratified holdout is cut first. Five-fold CV runs on the training rows only.
+2. SMOTE is fit on each fold’s training rows, then thrown away before that fold is scored.
+3. Platt and isotonic maps are fit on out-of-fold margins. The lower Brier score is kept. The holdout is not used to choose it.
+4. Exact TreeSHAP explains each flagged customer. `npm run parity` checks the TypeScript port against scikit-learn to within 10⁻⁶.
 
-Optional: Supabase for saved summary results (never raw customer rows).
+An upload trains a new model in a Web Worker. The 0.911 figure is this telecom benchmark, not a promise about your file.
 
-## Run it
+## Limitations
 
-```bash
-npm install
-npm run dev        # http://localhost:3000
-```
-
-Nothing to configure. Accounts and the optional Python API are add-ons, never requirements — and even with accounts on, only summary results are ever saved, never a customer row.
-
----
-
-*An honest number beats an impressive one. Every time.*
+- The browser cap is 100,000 rows. Past 500 minority rows, SMOTE searches a random neighbour pool instead of every other churner.
+- Customers who fell in the training split are scored in-sample. The reported ROC-AUC is not.
+- Explanations are attributions. They are not evidence that a retention offer will work.
+- Saved history needs Supabase, and it stores summaries only. Without it, closing the tab drops the run.
+- The optional FastAPI wrapper in `model/serve.py` is local. The public site does not call it.

@@ -22,6 +22,34 @@ function euclidean(a: number[], b: number[]): number {
   return sum; // squared distance is fine for nearest-neighbour ranking
 }
 
+// Exact kNN is quadratic. Past this many minority rows, each point looks at a
+// random pool instead of every other minority row. Synthetic points are still
+// interpolations of real minority customers — never of the majority or of a
+// held-out row (the caller only passes training rows).
+const EXACT_KNN_MAX = 500;
+const APPROX_POOL = 400;
+
+function nearestMinority(minority: number[][], kEff: number, rng: Rng): number[][] {
+  const n = minority.length;
+  const exact = n - 1 <= EXACT_KNN_MAX;
+  return minority.map((point, i) => {
+    const candidates: number[] = [];
+    if (exact) {
+      for (let j = 0; j < n; j++) if (j !== i) candidates.push(j);
+    } else {
+      const chosen = new Set<number>();
+      const pool = Math.min(APPROX_POOL, n - 1);
+      while (chosen.size < pool) {
+        const j = rng.int(n);
+        if (j !== i) chosen.add(j);
+      }
+      candidates.push(...chosen);
+    }
+    candidates.sort((a, b) => euclidean(point, minority[a]) - euclidean(point, minority[b]));
+    return candidates.slice(0, kEff);
+  });
+}
+
 /**
  * Oversample the minority class (label = 1) up to parity with the majority class
  * by interpolating between a minority point and one of its k nearest minority
@@ -44,13 +72,7 @@ export function smote(
   }
 
   const kEff = Math.max(1, Math.min(k, minority.length - 1));
-
-  // Precompute k nearest neighbours within the minority class.
-  const neighbours: number[][] = minority.map((point, i) => {
-    const dists = minority.map((other, j) => ({ j, d: j === i ? Infinity : euclidean(point, other) }));
-    dists.sort((a, b) => a.d - b.d);
-    return dists.slice(0, kEff).map((e) => e.j);
-  });
+  const neighbours = nearestMinority(minority, kEff, rng);
 
   const synthX: number[][] = [];
   for (let s = 0; s < needed; s++) {

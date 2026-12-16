@@ -359,6 +359,71 @@ export function fitEncoder(trainRows: RawRow[], mapping: ColumnMapping): Encoder
   };
 }
 
+/**
+ * Numeric columns that move together almost perfectly (|Pearson| >= 0.999).
+ * The telecom file's charge columns are minutes times a fixed rate; keeping
+ * both splits one signal across two names. The caller decides which to drop.
+ */
+export function collinearNumericPairs(
+  rows: RawRow[],
+  columns: string[],
+  sample = 1500,
+): { a: string; b: string; correlation: number }[] {
+  const n = Math.min(rows.length, sample);
+  if (n < 20 || columns.length < 2) return [];
+  const series = new Map<string, number[]>();
+  for (const col of columns) {
+    const vals: number[] = [];
+    let present = 0;
+    for (let i = 0; i < n; i++) {
+      const v = parseNumber(rows[i][col]);
+      vals.push(v);
+      if (!Number.isNaN(v)) present++;
+    }
+    if (present >= n * 0.9) series.set(col, vals);
+  }
+  const names = [...series.keys()];
+  const pairs: { a: string; b: string; correlation: number }[] = [];
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      const a = series.get(names[i])!;
+      const b = series.get(names[j])!;
+      for (let k = 0; k < n; k++) {
+        if (!Number.isNaN(a[k]) && !Number.isNaN(b[k])) {
+          xs.push(a[k]);
+          ys.push(b[k]);
+        }
+      }
+      if (xs.length < 20) continue;
+      const r = pearson(xs, ys);
+      if (Math.abs(r) >= 0.999) pairs.push({ a: names[i], b: names[j], correlation: r });
+    }
+  }
+  return pairs;
+}
+
+function pearson(xs: number[], ys: number[]): number {
+  const n = xs.length;
+  let sx = 0;
+  let sy = 0;
+  let sxx = 0;
+  let syy = 0;
+  let sxy = 0;
+  for (let i = 0; i < n; i++) {
+    sx += xs[i];
+    sy += ys[i];
+    sxx += xs[i] * xs[i];
+    syy += ys[i] * ys[i];
+    sxy += xs[i] * ys[i];
+  }
+  const vx = sxx - (sx * sx) / n;
+  const vy = syy - (sy * sy) / n;
+  if (vx <= 1e-12 || vy <= 1e-12) return 0;
+  return (sxy - (sx * sy) / n) / Math.sqrt(vx * vy);
+}
+
 export interface Split {
   trainIdx: number[];
   testIdx: number[];
@@ -376,7 +441,12 @@ export function stratifiedSplit(labels: number[], testFraction: number, rng: Rng
   const testIdx: number[] = [];
   for (const idxs of byClass.values()) {
     rng.shuffle(idxs);
-    const nTest = Math.max(1, Math.round(idxs.length * testFraction));
+    // Keep at least one training row of each class when the class has two or
+    // more rows. Math.max(1, round(...)) used to put a singleton class entirely
+    // in the test split, so the model never saw it.
+    let nTest = Math.round(idxs.length * testFraction);
+    if (idxs.length >= 2) nTest = Math.min(idxs.length - 1, Math.max(1, nTest));
+    else nTest = 0;
     testIdx.push(...idxs.slice(0, nTest));
     trainIdx.push(...idxs.slice(nTest));
   }

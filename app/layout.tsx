@@ -25,9 +25,9 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "ChurnLens — Predict customer churn, understand why, act on it",
+  title: "ChurnLens — who is about to leave, and why",
   description:
-    "Drop in a CSV of your customers and instantly see who's about to churn, why, and what to do — all processed privately in your browser. Built on peer-reviewed churn research.",
+    "Upload a customer CSV and see who is likely to churn, why, and what to do next. The model trains in your browser. Leakage-free telecom ROC-AUC: 0.911 ± 0.017.",
 };
 
 export default function RootLayout({
@@ -41,9 +41,17 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-[var(--background)]">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-paper"
+        >
+          Skip to content
+        </a>
         <Providers>
           <Nav />
-          <main className="flex-1">{children}</main>
+          <main id="main" className="flex-1">
+            {children}
+          </main>
           <Footer />
         </Providers>
       </body>

@@ -10,13 +10,20 @@ function MetricBar({ label, value, hint }: { label: string; value: number; hint:
         <span className="text-sm font-medium text-ink">{label}</span>
         <span className="text-sm font-semibold text-brand-700">{(value * 100).toFixed(0)}%</span>
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-100">
+      <div
+        className="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-100"
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(value * 100)}
+      >
         <div
           className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-700"
           style={{ width: `${Math.round(value * 100)}%` }}
         />
       </div>
-      <p className="mt-1 text-xs text-zinc-400">{hint}</p>
+      <p className="mt-1 text-xs text-ink/55">{hint}</p>
     </div>
   );
 }
