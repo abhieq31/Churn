@@ -40,6 +40,11 @@ CONFIG = {
     ],
     # Cutoffs on the calibrated-probability scale (true prevalence ~14.6%).
     "risk_bands": {"moderate": 0.20, "higher": 0.45},
-    # The paper's headline numbers, for the honest side-by-side.
-    "paper": {"accuracy": 0.94, "auc": 0.91, "method": "global SMOTE + XGBoost"},
+    # Citation only. The paper led with accuracy after SMOTE-before-split.
+    # This repo does not repeat that accuracy; see evaluation in the metrics file.
+    "paper": {
+        "citation": "10.1109/R10-HTC57504.2023.10461822",
+        "method": "SMOTE before the split, then XGBoost",
+        "note": "The paper led with accuracy. This repo reports leakage-free ROC-AUC instead.",
+    },
 }

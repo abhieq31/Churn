@@ -1,7 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { buildDefaultMapping, analyzeColumns, detectRevenueColumn } from "@/lib/ml/preprocess";
+import { generateSampleData } from "@/lib/sampleData";
+import {
+  buildDefaultMapping,
+  analyzeColumns,
+  collinearNumericPairs,
+  detectRevenueColumn,
+} from "@/lib/ml/preprocess";
 import type { ColumnMapping, RawRow } from "@/lib/ml/types";
 import { useAnalysis } from "@/lib/state/AnalysisProvider";
 import { Dropzone } from "@/components/upload/Dropzone";
@@ -73,6 +79,16 @@ export default function UploadPage() {
     runAnalysis(rows, mapping, datasetName ?? "Your dataset");
   }
 
+  function loadSample() {
+    const sample = generateSampleData(4000);
+    setDataset(sample, "Sample telecom data (4,000 synthetic customers)");
+  }
+
+  const collisions = useMemo(
+    () => (rows && mapping ? collinearNumericPairs(rows, mapping.featureColumns) : []),
+    [rows, mapping],
+  );
+
   return (
     <div className="mx-auto max-w-4xl px-5 py-14 sm:px-8">
       <div className="flex items-end justify-between gap-4">
@@ -105,7 +121,20 @@ export default function UploadPage() {
 
       <div className="mt-8">
         {!rows ? (
-          <Dropzone onParsed={(r, name) => setDataset(r, name)} />
+          <div>
+            <Dropzone onParsed={(r, name) => setDataset(r, name)} />
+            <p className="mt-4 text-center text-sm text-ink/60">
+              No file yet?{" "}
+              <button
+                type="button"
+                onClick={loadSample}
+                className="font-medium text-ink underline-offset-4 hover:underline"
+              >
+                Load 4,000 synthetic customers
+              </button>
+              . That sample is not the BigML benchmark on the home page.
+            </p>
+          </div>
         ) : mapping ? (
           <>
             {autoDetectFailed && churnOutcomes !== 2 && (
@@ -123,6 +152,19 @@ export default function UploadPage() {
               </Card>
             )}
             <ColumnMappingTable rows={rows} mapping={mapping} onChange={setMapping} />
+            {collisions.length > 0 && (
+              <Card className="mt-4 p-4">
+                <p className="text-sm font-medium text-ink">These columns move together</p>
+                <ul className="mt-2 space-y-1 text-sm text-ink/70">
+                  {collisions.slice(0, 4).map((pair) => (
+                    <li key={`${pair.a}-${pair.b}`}>
+                      {pair.a} and {pair.b} (correlation {pair.correlation.toFixed(3)}). They carry
+                      the same information — turn one off before you train.
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
             {!autoDetectFailed && churnOutcomes === 1 && (
               <p className="mt-4 text-sm text-amber-700">
                 The selected churn column / value has only one outcome in your data. Pick the

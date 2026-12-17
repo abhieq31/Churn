@@ -27,7 +27,7 @@ export const STAGES: { key: PipelineStage; label: string; caption: string }[] = 
   {
     key: "evaluating",
     label: "Measuring performance",
-    caption: "ROC-AUC, Brier and a full precision/recall sweep — on held-out data.",
+    caption: "ROC-AUC and Brier on the holdout. The starting cutoff comes from out-of-fold scores.",
   },
   {
     key: "scoring-customers",

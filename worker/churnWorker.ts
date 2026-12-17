@@ -9,7 +9,7 @@ export interface ChurnWorkerApi {
   runPipeline(
     rows: RawRow[],
     mapping: ColumnMapping,
-    threshold: number,
+    threshold: number | null,
     onProgress: (stage: PipelineStage) => void,
   ): AnalysisResult;
 }
@@ -17,7 +17,7 @@ export interface ChurnWorkerApi {
 const api: ChurnWorkerApi = {
   runPipeline(rows, mapping, threshold, onProgress) {
     return runPipeline(rows, mapping, {
-      threshold,
+      ...(threshold == null ? {} : { threshold }),
       // onProgress is a Comlink proxy; calling it posts a message back. Fire-and-forget.
       onProgress: (stage) => {
         void onProgress(stage);

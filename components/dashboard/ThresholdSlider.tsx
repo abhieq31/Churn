@@ -15,8 +15,8 @@ function path(points: ThresholdPoint[], pick: (p: ThresholdPoint) => number): st
 
 /**
  * The decision-threshold control. The model outputs a calibrated probability;
- * this is where you choose how aggressive to be. Precision/recall/F1 come from
- * the held-out test set, so the trade-off shown is honest.
+ * this is where you choose how aggressive to be. The starting cutoff is the
+ * F1-best point on out-of-fold scores. The curves are the holdout.
  */
 export function ThresholdSlider({
   sweep,
@@ -57,7 +57,13 @@ export function ThresholdSlider({
       </div>
 
       {/* precision / recall curves with a marker at the current threshold */}
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-32 w-full" preserveAspectRatio="none">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-4 h-32 w-full"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Precision, recall, and F1 across decision thresholds. The numbers below the slider are the values at the current threshold."
+      >
         <line x1="0" y1={H} x2={W} y2={H} stroke="#e4e4e7" strokeWidth="1" />
         <path d={path(sweep, (p) => p.precision)} fill="none" stroke="#d0441f" strokeWidth="2" />
         <path d={path(sweep, (p) => p.recall)} fill="none" stroke="#e11d48" strokeWidth="2" />
@@ -76,7 +82,7 @@ export function ThresholdSlider({
         className="mt-3 w-full accent-brand-600"
       />
 
-      <div className="mt-4 grid grid-cols-3 gap-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl bg-paper p-3">
             <p className={`text-2xl font-semibold ${s.color}`}>{(s.value * 100).toFixed(0)}%</p>
@@ -86,8 +92,9 @@ export function ThresholdSlider({
         ))}
       </div>
       <p className="mt-3 text-xs text-zinc-400">
-        Lower the threshold to catch more churners (higher recall, more false alarms); raise it to
-        flag only the most certain (higher precision). Curves measured on held-out data.
+        The starting cutoff is the F1-best point on out-of-fold training scores. These curves are
+        the holdout, so moving the slider shows that tradeoff without the cutoff having been chosen
+        on the same rows.
       </p>
     </Card>
   );

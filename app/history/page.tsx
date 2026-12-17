@@ -75,7 +75,7 @@ export default function HistoryPage() {
       ) : (
         <div className="space-y-3">
           {items.map((a) => (
-            <Card key={a.id} className="flex items-center justify-between p-5">
+            <Card key={a.id} className="flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
               <div>
                 <div className="flex items-center gap-2">
                   <p className="font-semibold text-ink">{a.name}</p>
@@ -90,7 +90,7 @@ export default function HistoryPage() {
                     : ""}
                 </p>
               </div>
-              <Button variant="danger" size="sm" onClick={() => remove(a.id)}>
+              <Button variant="danger" size="sm" onClick={() => remove(a.id)} aria-label={`Delete ${a.name}`}>
                 Delete
               </Button>
             </Card>

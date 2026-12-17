@@ -110,6 +110,17 @@ export function calibrationCurve(
   return out;
 }
 
+/**
+ * F1-best cutoff on a sweep, clamped to a usable band.
+ * Pass out-of-fold training scores, not the holdout: the holdout is where this
+ * cutoff is then reported, and it must not also choose it.
+ */
+export function operatingThreshold(sweep: ThresholdPoint[]): number {
+  let best = sweep[0];
+  for (const point of sweep) if (point.f1 > best.f1) best = point;
+  return Math.min(0.8, Math.max(0.1, best.threshold));
+}
+
 /** Precision / recall / F1 / flag-count across decision thresholds. */
 export function thresholdSweep(
   yTrue: number[],

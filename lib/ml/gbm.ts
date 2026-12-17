@@ -1,6 +1,6 @@
 // Gradient-boosted decision trees with a second-order (Newton) objective — the
-// same algorithm family as XGBoost, which topped our IEEE paper's benchmark at
-// 94%. Written from scratch in TypeScript, no dependencies.
+// same algorithm family as the booster in the telecom benchmark. Written from
+// scratch in TypeScript, no dependencies.
 //
 // Each round fits a regression tree to the gradients/hessians of the log-loss,
 // using the XGBoost split-gain objective:

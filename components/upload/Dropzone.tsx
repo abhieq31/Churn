@@ -56,6 +56,14 @@ export function Dropzone({
   return (
     <div>
       <div
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -68,8 +76,9 @@ export function Dropzone({
           if (file) handleFile(file);
         }}
         onClick={() => inputRef.current?.click()}
+        aria-describedby={error ? "upload-error" : undefined}
         className={cx(
-          "flex cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed px-6 py-20 text-center transition-colors",
+          "flex w-full cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed px-6 py-20 text-center transition-colors",
           dragging
             ? "border-brand-400 bg-brand-50"
             : "border-line bg-white hover:border-brand-300 hover:bg-paper",
@@ -89,25 +98,27 @@ export function Dropzone({
         <p className="mt-4 text-base font-medium text-ink">
           {busy ? "Reading your file…" : "Drop your customer CSV here"}
         </p>
-        <p className="mt-1 text-sm text-zinc-500">
+        <p className="mt-1 text-sm text-ink/60">
           or click to browse · processed locally, never uploaded
         </p>
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleFile(file);
-          }}
-        />
       </div>
-      {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
-      <p className="mt-4 text-center text-sm text-zinc-500">
-        Need a file to test with?{" "}
-        <span className="text-zinc-400">Head back and click “Try with sample data”.</span>
-      </p>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".csv,text/csv"
+        aria-label="Customer CSV"
+        className="sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+          e.target.value = "";
+        }}
+      />
+      {error && (
+        <p id="upload-error" className="mt-3 text-sm text-rose-700" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

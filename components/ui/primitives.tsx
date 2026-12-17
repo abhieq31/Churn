@@ -30,10 +30,12 @@ export function Button({
   variant = "primary",
   size = "md",
   className,
+  type = "button",
   ...props
 }: ComponentProps<"button"> & { variant?: ButtonVariant; size?: keyof typeof sizeStyles }) {
   return (
     <button
+      type={type}
       className={cx(base, buttonStyles[variant], sizeStyles[size], className)}
       {...props}
     />
